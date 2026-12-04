@@ -1,11 +1,9 @@
 <script setup>
-import { ref } from "vue";
-
-const steps = ref([
+const steps = [
   {
     title: "Крок 1: Вибір спеціальності",
     description:
-      "Ознайомтеся з переліком спеціальностей нашого коледжу в інформаційному меню та оберіть ту, яка найбільше відповідає вашим інтересам та майбутнім кар'єрним цілям.",
+      "Ознайомтеся з переліком спеціальностей нашого коледжу в інформаційному меню та оберіть ту, яка найбільше відповідає вашим інтересам та майбутнім карʼєрним цілям.",
     badge: "Початок",
     type: "start",
   },
@@ -37,14 +35,14 @@ const steps = ref([
     badge: "Успіх",
     type: "success",
   },
-]);
+];
 </script>
 
 <template>
   <div class="applicant-map">
-    <header class="applicant-map__header">
-      <h2 class="applicant-map__title">Карта вступника: 5 кроків до успіху</h2>
-      <p class="applicant-map__subtitle">
+    <header class="kiosk-section-header">
+      <h2 class="kiosk-section-title">Карта вступника: 5 кроків до успіху</h2>
+      <p class="kiosk-section-subtitle">
         Твій покроковий путівник для вступу до нашого закладу
       </p>
     </header>
@@ -91,27 +89,6 @@ const steps = ref([
   max-width: 1100px;
   margin: 0 auto;
   padding: 20px;
-  font-family: system-ui, -apple-system, sans-serif;
-}
-
-.applicant-map__header {
-  text-align: center;
-  margin-bottom: 40px;
-}
-
-.applicant-map__title {
-  font-size: 2.8rem;
-  font-weight: 800;
-  color: #166534;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin: 0 0 10px 0;
-}
-
-.applicant-map__subtitle {
-  font-size: 1.35rem;
-  color: #64748b;
-  margin: 0;
 }
 
 .applicant-map__timeline {
@@ -170,7 +147,6 @@ const steps = ref([
   justify-content: center;
   border: 5px solid #ffffff;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
-  transition: transform 0.25s ease;
 }
 
 .applicant-map__digit {
@@ -192,7 +168,6 @@ const steps = ref([
   border-radius: 20px;
   padding: 22px 30px;
   margin-left: 25px;
-  transition: all 0.25s ease;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.02);
 }
 
@@ -232,21 +207,18 @@ const steps = ref([
   margin: 0;
 }
 
-.applicant-map__step:hover .applicant-map__card {
-  transform: translateX(8px);
-  background: #ffffff;
-  border-color: #00a53f;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
-}
-
-.applicant-map__step:hover .applicant-map__number {
-  transform: scale(1.08);
-}
-
 @keyframes stepFadeIn {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .applicant-map__step {
+    opacity: 1;
+    transform: none;
+    animation: none;
   }
 }
 </style>

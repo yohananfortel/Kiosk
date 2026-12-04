@@ -1,6 +1,11 @@
 <template>
   <div class="admission-dates">
-    <h2 class="admission-dates__title">Терміни вступної кампанії</h2>
+    <header class="kiosk-section-header kiosk-section-header--compact">
+      <h2 class="kiosk-section-title">Терміни вступної кампанії</h2>
+      <p class="kiosk-section-subtitle">
+        Орієнтовні етапи подання документів і зарахування (уточнюйте в приймальній комісії)
+      </p>
+    </header>
 
     <table class="admission-dates__table">
       <thead>
@@ -9,83 +14,124 @@
           <th class="admission-dates__th">На основі 9 класів (БСО)</th>
           <th class="admission-dates__th">
             На основі 11 класів (ПЗСО)<br />
-            <span class="admission-dates__th-sub"
-              >або диплома кваліфікованого робітника / раніше здобутої освіти</span
-            >
+            <span class="admission-dates__th-sub">
+              або диплома кваліфікованого робітника / раніше здобутої освіти
+            </span>
           </th>
         </tr>
       </thead>
       <tbody>
-        <tr class="admission-dates__tr">
-          <td class="admission-dates__td">Реєстрація електронних кабінетів</td>
-          <td class="admission-dates__td"><strong>25 червня – 15 жовтня</strong></td>
-          <td class="admission-dates__td"><strong>1 липня – 15 жовтня</strong></td>
-        </tr>
-        <tr class="admission-dates__tr">
-          <td class="admission-dates__td">Подання заяв на бюджет</td>
+        <tr v-for="row in admissionRows" :key="row.stage" class="admission-dates__tr">
+          <td class="admission-dates__td">{{ row.stage }}</td>
+
           <td class="admission-dates__td">
-            <strong>1 липня – 20 липня</strong> (до 18:00)<br />
-            <span class="admission-dates__td-sub"
-              >(додатковий набір за умови зарахування не пізніше за 15 жовтня)</span
-            >
+            <template v-for="(part, idx) in row.bso" :key="idx">
+              <br v-if="idx > 0" />
+              <span v-if="part.sub" class="admission-dates__td-sub">{{ part.text }}</span>
+              <strong v-else-if="part.bold">{{ part.text }}</strong>
+              <template v-else>{{ part.text }}</template>
+            </template>
           </td>
-          <td rowspan="2" class="admission-dates__td">
-            <strong>Бюджет:</strong> 1 липня – 20 липня<br /><br />
-            <strong>Контракт:</strong><br />
-            • 6 липня – 2 серпня (основа НМТ)<br />
-            • 6 липня – 27 липня (співбесіда/творчий конкурс)
+
+          <td
+            v-if="!row.skipPzsoCell"
+            :rowspan="row.pzsoRowspan || 1"
+            class="admission-dates__td"
+          >
+            <template v-for="(part, idx) in row.pzso" :key="idx">
+              <br v-if="idx > 0" />
+              <span v-if="part.sub" class="admission-dates__td-sub">{{ part.text }}</span>
+              <strong v-else-if="part.bold">{{ part.text }}</strong>
+              <template v-else>{{ part.text }}</template>
+            </template>
           </td>
-        </tr>
-        <tr class="admission-dates__tr">
-          <td class="admission-dates__td">Подання заяв на контракт</td>
-          <td class="admission-dates__td">-</td>
-        </tr>
-        <tr class="admission-dates__tr">
-          <td class="admission-dates__td">Проведення співбесід, творчих конкурсів</td>
-          <td class="admission-dates__td"><strong>21 липня – 28 липня</strong></td>
-          <td class="admission-dates__td"><strong>27 липня – 7 серпня</strong></td>
-        </tr>
-        <tr class="admission-dates__tr">
-          <td class="admission-dates__td">Оприлюднення рейтингових списків</td>
-          <td class="admission-dates__td">
-            <strong>29 липня</strong> (з 14:00) – <strong>31 липня</strong> (до 12:00)
-          </td>
-          <td class="admission-dates__td">
-            <strong>8 серпня</strong> (з 12:00) – <strong>17 серпня</strong> (до 12:00)
-          </td>
-        </tr>
-        <tr class="admission-dates__tr">
-          <td class="admission-dates__td">Підтвердження вибору місця (бюджет)</td>
-          <td class="admission-dates__td"><strong>4 серпня</strong> (до 18:00)</td>
-          <td class="admission-dates__td"><strong>18 серпня</strong> (до 18:00)</td>
-        </tr>
-        <tr class="admission-dates__tr">
-          <td class="admission-dates__td">Зарахування на бюджет</td>
-          <td class="admission-dates__td"><strong>7 серпня</strong> (до 18:00)</td>
-          <td class="admission-dates__td"><strong>19 серпня</strong> (до 18:00)</td>
-        </tr>
-        <tr class="admission-dates__tr">
-          <td class="admission-dates__td">Зарахування на контракт</td>
-          <td class="admission-dates__td">
-            не пізніше за <strong>11 серпня</strong><br />
-            <span class="admission-dates__td-sub">(додатковий набір – до 15 жовтня)</span>
-          </td>
-          <td class="admission-dates__td"><strong>30 серпня</strong> (до 18:00)</td>
-        </tr>
-        <tr class="admission-dates__tr">
-          <td class="admission-dates__td">Переведення на вакантні бюджетні місця</td>
-          <td class="admission-dates__td">не пізніше ніж <strong>17 серпня</strong></td>
-          <td class="admission-dates__td">не пізніше ніж <strong>30 серпня</strong></td>
-        </tr>
-        <tr class="admission-dates__tr">
-          <td class="admission-dates__td">Додатковий набір на контракт</td>
-          <td class="admission-dates__td">не пізніше за <strong>15 жовтня</strong></td>
-          <td class="admission-dates__td">не пізніше за <strong>15 жовтня</strong></td>
         </tr>
       </tbody>
     </table>
   </div>
 </template>
+
+<script setup>
+const admissionRows = [
+  {
+    stage: "Реєстрація електронних кабінетів",
+    bso: [{ bold: true, text: "25 червня – 15 жовтня" }],
+    pzso: [{ bold: true, text: "1 липня – 15 жовтня" }],
+  },
+  {
+    stage: "Подання заяв на бюджет",
+    bso: [
+      { bold: true, text: "1 липня – 20 липня" },
+      { text: " (до 18:00)" },
+      { sub: true, text: "(додатковий набір за умови зарахування не пізніше за 15 жовтня)" },
+    ],
+    pzsoRowspan: 2,
+    pzso: [
+      { bold: true, text: "Бюджет:" },
+      { text: " 1 липня – 20 липня" },
+      { text: "" },
+      { bold: true, text: "Контракт:" },
+      { text: "• 6 липня – 2 серпня (основа НМТ)" },
+      { text: "• 6 липня – 27 липня (співбесіда / творчий конкурс)" },
+    ],
+  },
+  {
+    stage: "Подання заяв на контракт",
+    bso: [{ sub: true, text: "— (уточнюється приймальною комісією)" }],
+    skipPzsoCell: true,
+    pzso: [],
+  },
+  {
+    stage: "Проведення співбесід, творчих конкурсів",
+    bso: [{ bold: true, text: "21 липня – 28 липня" }],
+    pzso: [{ bold: true, text: "27 липня – 7 серпня" }],
+  },
+  {
+    stage: "Оприлюднення рейтингових списків",
+    bso: [
+      { bold: true, text: "29 липня" },
+      { text: " (з 14:00) – " },
+      { bold: true, text: "31 липня" },
+      { text: " (до 12:00)" },
+    ],
+    pzso: [
+      { bold: true, text: "8 серпня" },
+      { text: " (з 12:00) – " },
+      { bold: true, text: "17 серпня" },
+      { text: " (до 12:00)" },
+    ],
+  },
+  {
+    stage: "Підтвердження вибору місця (бюджет)",
+    bso: [{ bold: true, text: "4 серпня" }, { text: " (до 18:00)" }],
+    pzso: [{ bold: true, text: "18 серпня" }, { text: " (до 18:00)" }],
+  },
+  {
+    stage: "Зарахування на бюджет",
+    bso: [{ bold: true, text: "7 серпня" }, { text: " (до 18:00)" }],
+    pzso: [{ bold: true, text: "19 серпня" }, { text: " (до 18:00)" }],
+  },
+  {
+    stage: "Зарахування на контракт",
+    bso: [
+      { text: "не пізніше за " },
+      { bold: true, text: "11 серпня" },
+      { sub: true, text: "(додатковий набір – до 15 жовтня)" },
+    ],
+    pzso: [{ bold: true, text: "30 серпня" }, { text: " (до 18:00)" }],
+  },
+  {
+    stage: "Переведення на вакантні бюджетні місця",
+    bso: [{ text: "не пізніше ніж " }, { bold: true, text: "17 серпня" }],
+    pzso: [{ text: "не пізніше ніж " }, { bold: true, text: "30 серпня" }],
+  },
+  {
+    stage: "Додатковий набір на контракт",
+    bso: [{ text: "не пізніше за " }, { bold: true, text: "15 жовтня" }],
+    pzso: [{ text: "не пізніше за " }, { bold: true, text: "15 жовтня" }],
+  },
+];
+</script>
 
 <style scoped>
 /* ==========================================================================
@@ -95,16 +141,6 @@
 
 .admission-dates {
   width: 100%;
-  font-family: system-ui, -apple-system, sans-serif;
-}
-
-.admission-dates__title {
-  font-size: 2.5rem;
-  font-weight: 800;
-  color: #166534;
-  margin-bottom: 25px;
-  text-transform: uppercase;
-  text-align: center;
 }
 
 .admission-dates__table {

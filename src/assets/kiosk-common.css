@@ -1,0 +1,370 @@
+/* ==========================================================================
+   Локальний шрифт Roboto (Variable Font 400..900, кирилиця + латиниця)
+   ========================================================================== */
+
+/* cyrillic-ext */
+@font-face {
+  font-family: "Roboto";
+  font-style: normal;
+  font-weight: 400 900;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url("./fonts/roboto-cyrillic-ext.woff2") format("woff2");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+/* cyrillic */
+@font-face {
+  font-family: "Roboto";
+  font-style: normal;
+  font-weight: 400 900;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url("./fonts/roboto-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+/* math & arrows (← →) */
+@font-face {
+  font-family: "Roboto";
+  font-style: normal;
+  font-weight: 400 900;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url("./fonts/roboto-math.woff2") format("woff2");
+  unicode-range: U+2190, U+2192, U+2194-21AE;
+}
+
+/* latin-ext */
+@font-face {
+  font-family: "Roboto";
+  font-style: normal;
+  font-weight: 400 900;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url("./fonts/roboto-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+/* latin */
+@font-face {
+  font-family: "Roboto";
+  font-style: normal;
+  font-weight: 400 900;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url("./fonts/roboto-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ==========================================================================
+   Спільні переходи та анімації
+   ========================================================================== */
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.25s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==========================================================================
+   Спільні модальні вікна кіоску
+   ========================================================================== */
+
+.kiosk-modal__overlay {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(6, 78, 59, 0.8);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.kiosk-modal__overlay--nested {
+  z-index: 1050;
+}
+
+.kiosk-modal__overlay--top {
+  z-index: 2000;
+}
+
+.kiosk-modal__overlay--dark {
+  background-color: rgba(6, 78, 59, 0.88);
+}
+
+.kiosk-modal__dialog {
+  background-color: #ffffff;
+  width: 92%;
+  max-width: 1400px;
+  height: 88vh;
+  border-radius: 24px;
+  position: relative;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.kiosk-modal__dialog--reading {
+  width: 90%;
+  max-width: 1100px;
+  height: 85vh;
+}
+
+.kiosk-modal__dialog--compact {
+  width: 92%;
+  max-width: 1120px;
+  height: auto;
+  max-height: 86vh;
+}
+
+.kiosk-modal__dialog--lightbox {
+  width: 90%;
+  max-width: 1100px;
+  height: auto;
+  max-height: 88vh;
+  padding: 24px;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.35);
+}
+
+.kiosk-modal__content {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  padding: 35px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.kiosk-modal__content--padded {
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+}
+
+.kiosk-modal__close-btn {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  background: #f1f5f9;
+  border: none;
+  border-radius: 50%;
+  width: 50px;
+  height: 50px;
+  font-size: 2rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #475569;
+  z-index: 30;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+  transition: background-color 0.2s, transform 0.15s;
+  touch-action: manipulation;
+}
+
+.kiosk-modal__close-btn:active {
+  background: #cbd5e1;
+  transform: scale(0.92);
+}
+
+/* ==========================================================================
+   Спільні плитки меню розділів
+   ========================================================================== */
+
+.kiosk-tile {
+  width: 350px;
+  height: 310px;
+  border: none;
+  font: inherit;
+  border-radius: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  cursor: pointer;
+  touch-action: manipulation;
+  padding: 30px;
+  text-align: center;
+  transition: transform 0.2s ease;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  contain: layout style paint;
+}
+
+.kiosk-tile:active {
+  transform: scale(0.96);
+  box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+}
+
+.kiosk-tile__media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+  height: 110px;
+}
+
+.kiosk-tile__image {
+  max-width: 100px;
+  max-height: 100px;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+}
+
+.kiosk-tile__title {
+  font-size: 2.2rem;
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 0;
+}
+
+/* ==========================================================================
+   Спільні стани завантаження та помилок
+   ========================================================================== */
+
+.kiosk-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  text-align: center;
+  gap: 15px;
+  border-radius: 16px;
+  background-color: #f8fafc;
+}
+
+.kiosk-state--loading {
+  color: #166534;
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.kiosk-state--error {
+  color: #dc2626;
+  font-size: 1.2rem;
+}
+
+.kiosk-spinner {
+  width: 48px;
+  height: 48px;
+  border: 4px solid #e2e8f0;
+  border-top-color: #166534;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+.kiosk-retry-btn {
+  padding: 10px 24px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  background-color: #166534;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   Спільні заголовки розділів та інформаційні картки
+   ========================================================================== */
+
+.kiosk-section-header {
+  text-align: center;
+  margin-bottom: 34px;
+}
+
+.kiosk-section-header--compact {
+  margin-bottom: 22px;
+}
+
+.kiosk-section-title {
+  font-size: 2.6rem;
+  font-weight: 800;
+  color: #166534;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin: 0 0 10px 0;
+}
+
+.kiosk-section-subtitle {
+  font-size: 1.3rem;
+  color: #64748b;
+  margin: 0;
+}
+
+.kiosk-info-card {
+  width: 355px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 24px;
+  padding: 30px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.04);
+  position: relative;
+  overflow: hidden;
+  contain: layout style paint;
+}
+
+.kiosk-info-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 6px;
+}
+
+.kiosk-info-card--green::before { background: #00a53f; }
+.kiosk-info-card--blue::before { background: #3b82f6; }
+.kiosk-info-card--amber::before { background: #f59e0b; }
+
+.kiosk-info-card__icon {
+  margin-bottom: 14px;
+  background: #ffffff;
+  width: 68px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
+}
+
+.kiosk-info-card__label {
+  display: block;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.kiosk-info-card__value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #1e293b;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}

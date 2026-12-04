@@ -1,2 +1,25 @@
-dist
-node_modules
+# Залежності
+node_modules/
+
+# Локальні файли середовища та логи
+*.local
+.env.*
+!.env.example
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Тимчасові файли IDE та ОС
+.DS_Store
+**/.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Vite / TypeScript кеш
+.vite/
+*.tsbuildinfo
+
+# Папка dist/ навмисно НЕ ігнорується, оскільки зібраний білд комітиться для розгортання на кіоску

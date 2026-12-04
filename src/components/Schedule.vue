@@ -1,6 +1,6 @@
 <template>
   <div class="schedule">
-    <!-- Шапка з назвою, годинником та кнопкою оновлення (БЕЗ ЕМОДЗІ) -->
+    <!-- Шапка з назвою та годинником -->
     <header class="schedule__header">
       <div class="schedule__brand">
         <h2 class="schedule__title">Розклад занять</h2>
@@ -8,18 +8,18 @@
       </div>
 
       <div class="schedule__info-bar">
-        <div class="schedule__clock">
-          <svg class="schedule__clock-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10" />
-            <polyline points="12 6 12 12 16 14" />
-          </svg>
-          <div class="schedule__clock-details">
-            <span class="schedule__time">{{ currentTimeDisplay }}</span>
-            <span class="schedule__date">{{ currentDateDisplay }}</span>
-          </div>
+        <div
+          class="schedule__week-pill"
+          :class="currentWeekType === 'numerator' ? 'schedule__week-pill--numerator' : 'schedule__week-pill--denominator'"
+        >
+          <span class="schedule__week-label">Зараз:</span>
+          <strong class="schedule__week-value">{{ currentWeekLabel }}</strong>
         </div>
 
+        <LiveClock @minute-change="handleMinuteChange" />
+
         <button
+          type="button"
           class="schedule__info-btn"
           title="Інша інформація"
           @click="emit('open-info')"
@@ -28,32 +28,12 @@
         </button>
 
         <button
+          type="button"
           class="schedule__info-btn schedule__main-btn"
           title="На головний екран"
           @click="emit('open-main')"
         >
           На головний екран
-        </button>
-
-        <button
-          class="schedule__refresh-btn"
-          :disabled="loading"
-          title="Оновити розклад"
-          @click="fetchData(true)"
-        >
-          <svg
-            class="schedule__refresh-svg"
-            :class="{ 'schedule__refresh-svg--spin': loading }"
-            viewBox="0 0 24 24"
-            width="18"
-            height="18"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.5"
-          >
-            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
-          </svg>
-          <span class="schedule__refresh-text">Оновити</span>
         </button>
       </div>
     </header>
@@ -61,11 +41,13 @@
     <!-- Панель керування: Вибір групи, курсу, дня та перемикач режимів -->
     <section class="schedule__toolbar">
       <div class="schedule__filter-group">
-        <!-- Випадаючий список груп (за замовчуванням "Усі групи") -->
+        <!-- Випадаючий список груп -->
         <div class="schedule__field">
-          <label class="schedule__label">Група:</label>
+          <label for="schedule-group-select" class="schedule__label">Група:</label>
           <div class="schedule__select-box">
             <select
+              id="schedule-group-select"
+              name="group"
               v-model="selectedGroup"
               class="schedule__select schedule__select--group"
             >
@@ -81,7 +63,7 @@
           </div>
         </div>
 
-        <!-- Фільтри за курсами (якщо курси визначені) -->
+        <!-- Фільтри за курсами -->
         <div v-if="courses.length > 0" class="schedule__course-chips">
           <button
             type="button"
@@ -126,34 +108,34 @@
     </section>
 
     <!-- Стан: Завантаження -->
-    <div v-if="loading && scheduleData.length === 0" class="schedule__status schedule__status--loading">
-      <div class="schedule__spinner"></div>
-      <p class="schedule__status-text">Завантаження та обробка розкладу занять...</p>
+    <div v-if="loading && scheduleData.length === 0" class="kiosk-state kiosk-state--loading">
+      <div class="kiosk-spinner"></div>
+      <p>Завантаження та обробка розкладу занять...</p>
     </div>
 
     <!-- Стан: Помилка -->
-    <div v-else-if="error && scheduleData.length === 0" class="schedule__status schedule__status--error">
-      <svg class="schedule__error-svg" viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2">
+    <div v-else-if="error && scheduleData.length === 0" class="kiosk-state kiosk-state--error">
+      <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
         <line x1="12" y1="9" x2="12" y2="13" />
         <line x1="12" y1="17" x2="12.01" y2="17" />
       </svg>
-      <p class="schedule__status-text">{{ error }}</p>
-      <button class="schedule__retry-btn" @click="fetchData(true)">Спробувати знову</button>
+      <p>{{ error }}</p>
+      <button type="button" class="schedule__retry-btn" @click="fetchData(true)">Спробувати знову</button>
     </div>
 
     <!-- Основний вміст -->
-    <main v-else class="schedule__main">
+    <main v-else-if="hasActivated" class="schedule__main">
       <!-- Вкладки вибору дня тижня -->
-      <nav class="schedule-tabs" aria-label="Вибір дня тижня">
+      <nav ref="tabsRef" class="schedule-tabs" aria-label="Вибір дня тижня">
         <button
-          v-for="day in workDays"
+          v-for="day in WORK_DAYS"
           :key="day"
           type="button"
           class="schedule-tabs__tab"
           :class="{
             'schedule-tabs__tab--active': selectedDay === day,
-            'schedule-tabs__tab--today': currentDayName === day
+            'schedule-tabs__tab--today': currentDayName === day,
           }"
           @click="selectedDay = day"
         >
@@ -173,9 +155,7 @@
         </button>
       </nav>
 
-      <!-- ===================================================================
-           ВАРІАНТ 1: ЗА ЗАМОВЧУВАННЯМ — ВСІ ГРУПИ ТА ЇХНІЙ РОЗКЛАД
-           =================================================================== -->
+      <!-- ВАРІАНТ 1: УСІ ГРУПИ ТА ЇХНІЙ РОЗКЛАД -->
       <div v-if="viewMode === 'cards' && selectedGroup === 'all'" class="schedule-all-groups">
         <div class="schedule-all-groups__banner">
           <div class="schedule-all-groups__info">
@@ -188,14 +168,12 @@
           </div>
         </div>
 
-        <!-- Сітка карток для кожної групи -->
         <div class="groups-grid">
           <div
             v-for="group in displayGroups"
             :key="group"
             class="group-schedule-card"
           >
-            <!-- Шапка картки групи -->
             <div class="group-schedule-card__header">
               <h3 class="group-schedule-card__title">Група {{ group }}</h3>
               <button
@@ -208,23 +186,21 @@
               </button>
             </div>
 
-            <!-- Список 5 пар на цей день -->
             <div class="group-schedule-card__lessons">
               <div
-                v-for="para in lessonsPerDay"
-                :key="para"
+                v-for="slot in getGroupDaySlots(effectiveDayName, group)"
+                :key="slot.para"
                 class="group-lesson-row"
                 :class="{
-                  'group-lesson-row--active': isActiveLesson(effectiveDayName, para),
-                  'group-lesson-row--empty': !getLesson(effectiveDayName, para, group).subject,
-                  'group-lesson-row--replacement': getLesson(effectiveDayName, para, group).isReplacement
+                  'group-lesson-row--active': activeTodayPara === slot.para,
+                  'group-lesson-row--empty': !slot.subject,
                 }"
               >
                 <div class="group-lesson-row__time-col">
-                  <span class="group-lesson-row__para">{{ para }} пара</span>
-                  <span class="group-lesson-row__time">{{ timeTab[para - 1]?.[0] }}</span>
+                  <span class="group-lesson-row__para">{{ slot.para }} пара</span>
+                  <span class="group-lesson-row__time">{{ TIME_TAB[slot.para - 1]?.[0] }}</span>
                   <span
-                    v-if="isActiveLesson(effectiveDayName, para)"
+                    v-if="activeTodayPara === slot.para"
                     class="group-lesson-row__live-badge"
                   >
                     Зараз
@@ -232,22 +208,11 @@
                 </div>
 
                 <div class="group-lesson-row__info-col">
-                  <template v-if="getLesson(effectiveDayName, para, group).subject">
-                    <div class="group-lesson-row__subject">
-                      {{ getLesson(effectiveDayName, para, group).subject }}
+                  <template v-if="slot.subject">
+                    <div class="group-lesson-row__subject">{{ slot.subject }}</div>
+                    <div v-if="slot.teacher" class="group-lesson-row__teacher">
+                      {{ slot.teacher }}
                     </div>
-                    <div
-                      v-if="getLesson(effectiveDayName, para, group).teacher"
-                      class="group-lesson-row__teacher"
-                    >
-                      {{ getLesson(effectiveDayName, para, group).teacher }}
-                    </div>
-                    <span
-                      v-if="getLesson(effectiveDayName, para, group).isReplacement"
-                      class="group-lesson-row__replace-tag"
-                    >
-                      Заміна
-                    </span>
                   </template>
                   <div v-else class="group-lesson-row__empty">—</div>
                 </div>
@@ -257,9 +222,7 @@
         </div>
       </div>
 
-      <!-- ===================================================================
-           ВАРІАНТ 2: РОЗКЛАД КОНКРЕТНОЇ ОБРАНОЇ ГРУПИ
-           =================================================================== -->
+      <!-- ВАРІАНТ 2: РОЗКЛАД КОНКРЕТНОЇ ОБРАНОЇ ГРУПИ -->
       <div v-else-if="viewMode === 'cards' && selectedGroup !== 'all'" class="schedule-single-group">
         <div class="schedule-single-group__banner">
           <div class="schedule-single-group__target">
@@ -282,49 +245,35 @@
           </div>
         </div>
 
-        <!-- Денний вигляд для однієї групи (5 великих карток) -->
+        <!-- Денний вигляд для однієї групи -->
         <div v-if="selectedDay !== 'all'" class="schedule-cards-list">
           <article
-            v-for="para in lessonsPerDay"
-            :key="para"
+            v-for="slot in selectedGroupDaySlots"
+            :key="slot.para"
             class="lesson-card"
             :class="{
-              'lesson-card--active': isActiveLesson(effectiveDayName, para),
-              'lesson-card--empty': !getLesson(effectiveDayName, para, selectedGroup).subject,
-              'lesson-card--replacement': getLesson(effectiveDayName, para, selectedGroup).isReplacement
+              'lesson-card--active': activeTodayPara === slot.para,
+              'lesson-card--empty': !slot.subject,
             }"
           >
             <div class="lesson-card__meta">
-              <div class="lesson-card__num">{{ para }} пара</div>
-              <div class="lesson-card__time">{{ timeTab[para - 1]?.join(' - ') }}</div>
-              <div v-if="isActiveLesson(effectiveDayName, para)" class="lesson-card__badge-live">
+              <div class="lesson-card__num">{{ slot.para }} пара</div>
+              <div class="lesson-card__time">{{ TIME_TAB[slot.para - 1]?.join(' - ') }}</div>
+              <div v-if="activeTodayPara === slot.para" class="lesson-card__badge-live">
                 <span class="lesson-card__live-dot"></span>
                 Зараз іде
               </div>
             </div>
 
             <div class="lesson-card__details">
-              <template v-if="getLesson(effectiveDayName, para, selectedGroup).subject">
+              <template v-if="slot.subject">
                 <div class="lesson-card__header">
-                  <h3 class="lesson-card__subject">
-                    {{ getLesson(effectiveDayName, para, selectedGroup).subject }}
-                  </h3>
-                  <span
-                    v-if="getLesson(effectiveDayName, para, selectedGroup).isReplacement"
-                    class="lesson-card__badge-replace"
-                  >
-                    Заміна
-                  </span>
+                  <h3 class="lesson-card__subject">{{ slot.subject }}</h3>
                 </div>
 
-                <div
-                  v-if="getLesson(effectiveDayName, para, selectedGroup).teacher"
-                  class="lesson-card__teacher-row"
-                >
+                <div v-if="slot.teacher" class="lesson-card__teacher-row">
                   <span class="lesson-card__teacher-label">Викладач:</span>
-                  <span class="lesson-card__teacher-name">
-                    {{ getLesson(effectiveDayName, para, selectedGroup).teacher }}
-                  </span>
+                  <span class="lesson-card__teacher-name">{{ slot.teacher }}</span>
                 </div>
               </template>
 
@@ -335,10 +284,10 @@
           </article>
         </div>
 
-        <!-- Тижневий вигляд для однієї групи (5 колонок) -->
-        <div v-else class="schedule-week-grid">
+        <!-- Тижневий вигляд для однієї групи -->
+        <div v-else ref="weekGridRef" class="schedule-week-grid">
           <div
-            v-for="day in workDays"
+            v-for="day in WORK_DAYS"
             :key="day"
             class="week-column"
             :class="{ 'week-column--today': currentDayName === day }"
@@ -350,33 +299,22 @@
 
             <div class="week-column__lessons">
               <div
-                v-for="para in lessonsPerDay"
-                :key="para"
+                v-for="slot in getGroupDaySlots(day, selectedGroup)"
+                :key="slot.para"
                 class="week-lesson"
                 :class="{
-                  'week-lesson--active': isActiveLesson(day, para),
-                  'week-lesson--empty': !getLesson(day, para, selectedGroup).subject,
-                  'week-lesson--replacement': getLesson(day, para, selectedGroup).isReplacement
+                  'week-lesson--active': currentDayName === day && activeParaIndex === slot.para,
+                  'week-lesson--empty': !slot.subject,
                 }"
               >
                 <div class="week-lesson__top">
-                  <span class="week-lesson__num">{{ para }} пара</span>
-                  <span class="week-lesson__time">{{ timeTab[para - 1]?.[0] }}</span>
+                  <span class="week-lesson__num">{{ slot.para }} пара</span>
+                  <span class="week-lesson__time">{{ TIME_TAB[slot.para - 1]?.[0] }}</span>
                 </div>
 
-                <div v-if="getLesson(day, para, selectedGroup).subject" class="week-lesson__body">
-                  <div class="week-lesson__subject">
-                    {{ getLesson(day, para, selectedGroup).subject }}
-                  </div>
-                  <div v-if="getLesson(day, para, selectedGroup).teacher" class="week-lesson__teacher">
-                    {{ getLesson(day, para, selectedGroup).teacher }}
-                  </div>
-                  <span
-                    v-if="getLesson(day, para, selectedGroup).isReplacement"
-                    class="week-lesson__tag-replace"
-                  >
-                    Заміна
-                  </span>
+                <div v-if="slot.subject" class="week-lesson__body">
+                  <div class="week-lesson__subject">{{ slot.subject }}</div>
+                  <div v-if="slot.teacher" class="week-lesson__teacher">{{ slot.teacher }}</div>
                 </div>
                 <div v-else class="week-lesson__empty">—</div>
               </div>
@@ -385,176 +323,152 @@
         </div>
       </div>
 
-      <!-- ===================================================================
-           ВАРІАНТ 3: ЗВЕДЕНА ТАБЛИЦЯ (Для повної деталізації)
-           =================================================================== -->
-      <div v-else class="schedule-table-view">
-        <div class="schedule-table-wrap">
-          <table class="schedule-table">
-            <thead>
-              <tr class="schedule-table__row schedule-table__row--head">
-                <th class="schedule-table__th schedule-table__th--day">День</th>
-                <th class="schedule-table__th schedule-table__th--num">№</th>
-                <th class="schedule-table__th schedule-table__th--time">Час</th>
-                <th
-                  v-for="group in tableGroups"
-                  :key="group"
-                  class="schedule-table__th schedule-table__th--group"
-                  :class="{ 'schedule-table__th--selected': group === selectedGroup }"
-                >
-                  Група {{ group }}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <template v-for="day in workDays" :key="day">
-                <tr
-                  v-for="para in lessonsPerDay"
-                  :key="`${day}-${para}`"
-                  class="schedule-table__row"
-                  :class="{
-                    'schedule-table__row--today': currentDayName === day,
-                    'schedule-table__row--active': isActiveLesson(day, para),
-                  }"
-                >
-                  <td v-if="para === 1" :rowspan="lessonsPerDay" class="schedule-table__day-cell">
-                    {{ day }}
-                  </td>
-
-                  <td class="schedule-table__num-cell">{{ para }}</td>
-                  <td class="schedule-table__time-cell">{{ timeTab[para - 1]?.join(' - ') }}</td>
-
-                  <td
-                    v-for="group in tableGroups"
-                    :key="group"
-                    class="schedule-table__lesson-cell"
-                    :class="{ 'schedule-table__lesson-cell--selected': group === selectedGroup }"
-                  >
-                    <div class="schedule-table__lesson-content">
-                      <span class="schedule-table__subject">
-                        {{ getLesson(day, para, group).subject || '—' }}
-                      </span>
-                      <span
-                        v-if="getLesson(day, para, group).teacher"
-                        class="schedule-table__teacher"
-                      >
-                        {{ getLesson(day, para, group).teacher }}
-                      </span>
-                      <span
-                        v-if="getLesson(day, para, group).isReplacement"
-                        class="schedule-table__replacement"
-                      >
-                        Заміна
-                      </span>
-                    </div>
-                  </td>
-                </tr>
-              </template>
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <!-- ВАРІАНТ 3: ЗВЕДЕНА ТАБЛИЦЯ -->
+      <ScheduleTableView
+        v-else
+        ref="tableViewRef"
+        :work-days="WORK_DAYS"
+        :lessons-per-day="LESSONS_PER_DAY"
+        :time-tab="TIME_TAB"
+        :groups="tableGroups"
+        :selected-group="selectedGroup"
+        :current-day-name="currentDayName"
+        :active-para-index="activeParaIndex"
+        :get-para-cells="getTableParaCells"
+      />
     </main>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
-import * as XLSX from 'xlsx';
+import LiveClock from './LiveClock.vue';
+import ScheduleTableView from './ScheduleTableView.vue';
+import { DAYS_IN_WEEK, WORK_DAYS } from '../utils/format';
 import { getCachedData, setCachedData, getApiUrl, fetchWithTimeout } from '../utils/cache';
+import {
+  LESSONS_PER_DAY,
+  TIME_TAB,
+  TIME_TAB_MINUTES,
+  EMPTY_LESSON,
+  EMPTY_DAY_SLOTS,
+  getWeekType,
+  getWeekLabel,
+  getDefaultWorkDay,
+  getDateKey,
+  buildLessonsMap,
+  buildGroupDaySlotsMap,
+  discoverLatestSchedulePath,
+  parseScheduleExcel,
+  DEFAULT_EXCEL_PATH,
+} from '../utils/scheduleParser';
+
+const props = defineProps({
+  active: {
+    type: Boolean,
+    default: true,
+  },
+});
 
 const emit = defineEmits(['open-info', 'open-main']);
 
-// --- Константи ---
-const daysInWeek = ["Неділя", "Понеділок", "Вівторок", "Середа", "Четвер", "Пʼятниця", "Субота"];
-const workDays = ["Понеділок", "Вівторок", "Середа", "Четвер", "Пʼятниця"];
-
-const timeTab = [
-  ["08:00", "09:20"],
-  ["09:30", "10:50"],
-  ["11:35", "12:55"],
-  ["13:05", "14:25"],
-  ["14:30", "16:00"]
-];
-const lessonsPerDay = 5;
-
-// --- Стан компонента ---
+const hasActivated = ref(props.active);
 const currentTime = ref(new Date());
 const scheduleData = ref([]);
-const replacements = ref([]);
 const groups = ref([]);
-
-// Визначення початкового дня (якщо сьогодні робочий день — беремо його, якщо вихідний — понеділок)
-const getDefaultDay = () => {
-  const day = new Date().getDay();
-  if (day >= 1 && day <= 5) {
-    return daysInWeek[day];
-  }
-  return "Понеділок";
-};
-
-// ЗА ЗАМОВЧУВАННЯМ: показувати всі групи та поточний день!
 const selectedGroup = ref('all');
 const selectedCourse = ref('all');
-const selectedDay = ref(getDefaultDay()); // автоматично встановлює поточний день (наприклад, "Середа")
-const viewMode = ref('cards'); // 'cards' або 'table'
+const selectedDay = ref(getDefaultWorkDay());
+const viewMode = ref('cards');
 const loading = ref(true);
 const error = ref(null);
+const tabsRef = ref(null);
+const weekGridRef = ref(null);
+const tableViewRef = ref(null);
 
-// --- Комп'ютед для дат та часу ---
-const currentTimeDisplay = computed(() =>
-  currentTime.value.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+let lastDateKey = getDateKey(currentTime.value);
+
+const resetToDefault = () => {
+  selectedGroup.value = 'all';
+  selectedCourse.value = 'all';
+  selectedDay.value = getDefaultWorkDay();
+  viewMode.value = 'cards';
+  tabsRef.value?.scrollTo?.({ top: 0, left: 0, behavior: 'auto' });
+  weekGridRef.value?.scrollTo?.({ top: 0, left: 0, behavior: 'auto' });
+  tableViewRef.value?.resetScroll?.();
+  if (document.activeElement && document.activeElement.blur) {
+    document.activeElement.blur();
+  }
+};
+
+watch(
+  () => props.active,
+  (isActive) => {
+    if (isActive) {
+      hasActivated.value = true;
+      const todayKey = getDateKey(new Date());
+      if (todayKey !== lastDateKey) {
+        lastDateKey = todayKey;
+        resetToDefault();
+      }
+    }
+  },
+  { immediate: true }
 );
 
-const currentDateDisplay = computed(() =>
-  currentTime.value.toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' })
-);
+const handleMinuteChange = (date) => {
+  const newKey = getDateKey(date);
+  const prevDefaultDay = getDefaultWorkDay(currentTime.value);
+  currentTime.value = date;
+  if (newKey !== lastDateKey) {
+    lastDateKey = newKey;
+    if (selectedDay.value === prevDefaultDay || !props.active) {
+      selectedDay.value = getDefaultWorkDay(date);
+    }
+  }
+};
 
-const currentDayName = computed(() => {
-  const day = currentTime.value.getDay();
-  return daysInWeek[day];
-});
+const currentDayName = computed(() => DAYS_IN_WEEK[currentTime.value.getDay()] || '');
+const currentWeekType = computed(() => getWeekType(currentTime.value));
+const currentWeekLabel = computed(() => getWeekLabel(currentWeekType.value));
 
 const isWeekend = computed(() => {
   const day = currentTime.value.getDay();
   return day === 0 || day === 6;
 });
 
-// Ефективний день для отримання розкладу
 const effectiveDayName = computed(() => {
   if (selectedDay.value === 'all') {
-    return isWeekend.value ? "Понеділок" : currentDayName.value;
+    return isWeekend.value ? 'Понеділок' : currentDayName.value;
   }
   return selectedDay.value;
 });
 
 const activeDayTitle = computed(() => {
-  if (selectedDay.value === 'all') {
-    return "Весь навчальний тиждень";
+  if (selectedGroup.value !== 'all' && selectedDay.value === 'all') {
+    return 'Весь навчальний тиждень';
   }
   if (selectedDay.value === currentDayName.value && !isWeekend.value) {
     return `${selectedDay.value} (сьогодні)`;
   }
-  if (isWeekend.value && selectedDay.value === "Понеділок") {
-    return "Понеділок (найближчий навчальний день)";
+  if (isWeekend.value && effectiveDayName.value === 'Понеділок') {
+    return 'Понеділок (найближчий навчальний день)';
   }
-  return selectedDay.value;
+  return effectiveDayName.value;
 });
 
-// Список курсів на основі назв груп (наприклад 11-А -> 1 курс)
 const courses = computed(() => {
   const set = new Set();
-  groups.value.forEach(g => {
+  groups.value.forEach((g) => {
     const match = String(g).trim().match(/^(\d)/);
     if (match) set.add(match[1]);
   });
   return Array.from(set).sort();
 });
 
-// Доступні групи відповідно до обраного курсу
 const availableGroups = computed(() => {
   if (selectedCourse.value === 'all') return groups.value;
-  return groups.value.filter(g => String(g).trim().startsWith(selectedCourse.value));
+  return groups.value.filter((g) => String(g).trim().startsWith(selectedCourse.value));
 });
 
 watch(selectedCourse, () => {
@@ -563,170 +477,145 @@ watch(selectedCourse, () => {
   }
 });
 
-const normalizeGroupName = (raw) => {
-  if (raw === null || raw === undefined) return '';
-  return String(raw)
-    .replace(/група/gi, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-};
-
-const cleanCellValue = (val) => {
-  if (val === null || val === undefined || val === 0) return '';
-  const str = String(val)
-    .replace(/"/g, "'")
-    .replace(/^,+|,+$/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (str === '0' || str === '0ʼ' || str === "0'") return '';
-  return str;
-};
-
-// Групи для відображення карток
-const displayGroups = computed(() => {
-  return availableGroups.value.length > 0 ? availableGroups.value : groups.value;
+// Скидаємо "Весь тиждень" на поточний день при поверненні до режиму "Усі групи"
+watch(selectedGroup, (newGroup) => {
+  if (newGroup === 'all' && selectedDay.value === 'all') {
+    selectedDay.value = getDefaultWorkDay(currentTime.value);
+  }
 });
 
-// Групи для зведеної таблиці
-const tableGroups = computed(() => {
-  if (selectedGroup.value !== 'all') return [selectedGroup.value];
-  return displayGroups.value;
-});
-
-// --- Допоміжні функції уроків ---
-const currentMinutesOfDay = computed(() =>
-  currentTime.value.getHours() * 60 + currentTime.value.getMinutes()
+const displayGroups = computed(() =>
+  availableGroups.value.length > 0 ? availableGroups.value : groups.value
 );
 
-const isActiveLesson = (dayName, paraIndex) => {
-  if (currentDayName.value !== dayName || isWeekend.value) return false;
+const tableGroups = computed(() =>
+  selectedGroup.value !== 'all' ? [selectedGroup.value] : displayGroups.value
+);
 
+const currentMinutesOfDay = computed(
+  () => currentTime.value.getHours() * 60 + currentTime.value.getMinutes()
+);
+
+const activeParaIndex = computed(() => {
+  if (isWeekend.value) return -1;
   const now = currentMinutesOfDay.value;
-  const slot = timeTab[paraIndex - 1];
-  if (!slot) return false;
-
-  const [startH, startM] = slot[0].split(':').map(Number);
-  const [endH, endM] = slot[1].split(':').map(Number);
-  const start = startH * 60 + startM;
-  const end = endH * 60 + endM;
-
-  return now >= start && now <= end;
-};
-
-const EMPTY_LESSON = Object.freeze({ subject: '', teacher: '', isReplacement: false });
-
-// Попередньо обчислена мапа уроків: перераховується лише при зміні scheduleData або replacements
-const lessonsMap = computed(() => {
-  const map = new Map();
-  if (!scheduleData.value || scheduleData.value.length === 0) {
-    return map;
+  for (let i = 0; i < TIME_TAB_MINUTES.length; i++) {
+    const [start, end] = TIME_TAB_MINUTES[i];
+    if (now >= start && now <= end) return i + 1;
   }
-
-  const headerRow = scheduleData.value[0] || [];
-
-  for (let dayIdx = 1; dayIdx <= 5; dayIdx++) {
-    const dayName = daysInWeek[dayIdx];
-    for (let para = 1; para <= lessonsPerDay; para++) {
-      const rowIndex = ((dayIdx - 1) * lessonsPerDay * 2) + ((para - 1) * 2) + 1;
-      const subjRow = scheduleData.value[rowIndex] || [];
-      const teachRow = scheduleData.value[rowIndex + 1] || [];
-
-      for (let colIndex = 1; colIndex < headerRow.length; colIndex++) {
-        const groupName = headerRow[colIndex];
-        if (!groupName) continue;
-
-        let subject = cleanCellValue(subjRow[colIndex]);
-        let teacher = cleanCellValue(teachRow[colIndex]);
-        let isReplacement = false;
-
-        if (!subject && teacher) {
-          subject = teacher;
-          teacher = '';
-        }
-
-        if (subject.toLowerCase() === 'виховна година') {
-          subject = 'Виховна Година';
-          teacher = 'Куратор';
-        } else if (subject && teacher && subject.toLowerCase() === teacher.toLowerCase()) {
-          teacher = '';
-        }
-
-        const replacement = replacements.value.find(r =>
-          normalizeGroupName(r.group) === groupName &&
-          Number(r.para) === para &&
-          daysInWeek[r.day] === dayName
-        );
-
-        if (replacement) {
-          subject = replacement.discip || subject;
-          teacher = replacement.teacher || teacher;
-          isReplacement = true;
-        }
-
-        map.set(`${dayName}|${para}|${groupName}`, { subject, teacher, isReplacement });
-      }
-    }
-  }
-
-  return map;
+  return -1;
 });
+
+const activeTodayPara = computed(() =>
+  !isWeekend.value && effectiveDayName.value === currentDayName.value
+    ? activeParaIndex.value
+    : -1
+);
+
+const lessonsMap = computed(() => buildLessonsMap(scheduleData.value, currentWeekType.value));
 
 const getLesson = (dayName, para, groupName) => {
   if (!groupName) return EMPTY_LESSON;
   return lessonsMap.value.get(`${dayName}|${para}|${groupName}`) || EMPTY_LESSON;
 };
 
-// --- Завантаження розкладу ---
-const excelPath = '/wp-content/uploads/2026/11/rozklad-i-semestr-2026-2027r.-sajt-new2.xls';
-const scheduleCacheKey = 'parsed_schedule_2026_sem1_new2';
-const groupsCacheKey = 'parsed_groups_2026_sem1_new2';
+const groupDaySlotsMap = computed(() => buildGroupDaySlotsMap(groups.value, lessonsMap.value));
+
+const getGroupDaySlots = (dayName, groupName) => {
+  if (!groupName) return EMPTY_DAY_SLOTS;
+  return groupDaySlotsMap.value.get(`${dayName}|${groupName}`) || EMPTY_DAY_SLOTS;
+};
+
+const selectedGroupDaySlots = computed(() =>
+  selectedGroup.value === 'all'
+    ? EMPTY_DAY_SLOTS
+    : getGroupDaySlots(effectiveDayName.value, selectedGroup.value)
+);
+
+const tableRowsMap = computed(() => {
+  const map = new Map();
+  const visibleGroups = tableGroups.value;
+  for (const dayName of WORK_DAYS) {
+    for (let para = 1; para <= LESSONS_PER_DAY; para++) {
+      const cells = visibleGroups.map((group) => {
+        const lesson = getLesson(dayName, para, group);
+        return { group, subject: lesson.subject, teacher: lesson.teacher };
+      });
+      map.set(`${dayName}|${para}`, cells);
+    }
+  }
+  return map;
+});
+
+const getTableParaCells = (dayName, para) =>
+  tableRowsMap.value.get(`${dayName}|${para}`) || [];
+
+const SCHEDULE_BUNDLE_KEY = 'parsed_schedule_bundle_v2';
+const LEGACY_SCHEDULE_KEY = 'parsed_schedule_2026_sem1_new2';
+const LEGACY_GROUPS_KEY = 'parsed_groups_2026_sem1_new2';
+
+const restoreCachedSchedule = () => {
+  const bundle = getCachedData(SCHEDULE_BUNDLE_KEY, true);
+  if (bundle?.rows?.length > 0 && bundle?.groups?.length > 0) {
+    scheduleData.value = bundle.rows;
+    groups.value = bundle.groups;
+    return true;
+  }
+  const legacySchedule = getCachedData(LEGACY_SCHEDULE_KEY, true);
+  const legacyGroups = getCachedData(LEGACY_GROUPS_KEY, true);
+  if (legacySchedule?.length > 0 && legacyGroups?.length > 0) {
+    scheduleData.value = legacySchedule;
+    groups.value = legacyGroups;
+    return true;
+  }
+  return false;
+};
+
+const downloadExcelResponse = async (path) => {
+  const resp = await fetchWithTimeout(getApiUrl(path));
+  if (!resp || !resp.ok) {
+    throw new Error(`HTTP ${resp?.status || 'fetch'} for ${path}`);
+  }
+  return resp.arrayBuffer();
+};
 
 const fetchData = async (forceRefresh = false) => {
   try {
     loading.value = true;
     error.value = null;
 
-    // 1. Відновлення з локального кешу
     if (!forceRefresh) {
-      const cachedSchedule = getCachedData(scheduleCacheKey, true);
-      const cachedGroups = getCachedData(groupsCacheKey, true);
-      if (cachedSchedule && cachedGroups && cachedGroups.length > 0) {
-        scheduleData.value = cachedSchedule;
-        groups.value = cachedGroups;
+      restoreCachedSchedule();
+    }
+
+    const discoveredPath = await discoverLatestSchedulePath();
+    let arrayBuffer;
+    let activePath = discoveredPath;
+
+    try {
+      arrayBuffer = await downloadExcelResponse(discoveredPath);
+    } catch {
+      if (discoveredPath !== DEFAULT_EXCEL_PATH) {
+        activePath = DEFAULT_EXCEL_PATH;
+        arrayBuffer = await downloadExcelResponse(DEFAULT_EXCEL_PATH);
+      } else {
+        throw new Error('Не вдалося завантажити файл розкладу');
       }
     }
 
-    // 2. Завантаження Excel файлу розкладу
-    let eResp;
-    try {
-      eResp = await fetchWithTimeout(getApiUrl(excelPath));
-    } catch {
-      console.warn('[Schedule] Спроба через резервний проксі...');
-      const fallbackUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent('https://ocsnau.net' + excelPath)}`;
-      eResp = await fetchWithTimeout(fallbackUrl);
-    }
-
-    if (!eResp || !eResp.ok) throw new Error('Не вдалося завантажити файл розкладу');
-
-    const arrayBuffer = await eResp.arrayBuffer();
-    const workbook = XLSX.read(arrayBuffer, { type: 'array' });
-    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-    const rawData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }).slice(0, 51);
-
-    if (rawData && rawData.length > 0) {
-      rawData[0] = (rawData[0] || []).map((cell, idx) =>
-        idx === 0 ? cell : normalizeGroupName(cell)
-      );
-      scheduleData.value = rawData;
-      const parsedGroups = Array.from(new Set(rawData[0].slice(1).filter(Boolean)));
+    const { rows, groups: parsedGroups } = await parseScheduleExcel(arrayBuffer);
+    if (rows.length > 0 && parsedGroups.length > 0) {
+      scheduleData.value = rows;
       groups.value = parsedGroups;
-
-      setCachedData(scheduleCacheKey, scheduleData.value, 1000 * 60 * 60 * 6);
-      setCachedData(groupsCacheKey, groups.value, 1000 * 60 * 60 * 6);
+      setCachedData(
+        SCHEDULE_BUNDLE_KEY,
+        { path: activePath, rows, groups: parsedGroups },
+        1000 * 60 * 60 * 6,
+      );
     }
   } catch (err) {
     if (scheduleData.value.length === 0) {
-      error.value = "Не вдалося завантажити розклад. Будь ласка, перевірте зв'язок з інтернетом.";
+      error.value = "Не вдалося завантажити розклад. Будь ласка, перевірте звʼязок з інтернетом.";
     }
     console.error('[Schedule] Помилка завантаження:', err);
   } finally {
@@ -734,42 +623,35 @@ const fetchData = async (forceRefresh = false) => {
   }
 };
 
-let clockInterval;
-let autoRefreshInterval;
+let prewarmTimer = 0;
+let deferredFetchTimer = 0;
 
 onMounted(() => {
-  fetchData();
-  clockInterval = setInterval(() => {
-    currentTime.value = new Date();
-  }, 1000);
-
-  // Оновлення кожні 15 хвилин
-  autoRefreshInterval = setInterval(() => fetchData(true), 900000);
+  const hasCache = restoreCachedSchedule();
+  if (hasCache) {
+    loading.value = false;
+  }
+  prewarmTimer = setTimeout(() => {
+    hasActivated.value = true;
+  }, 450);
+  deferredFetchTimer = setTimeout(() => {
+    fetchData();
+  }, hasCache ? 750 : 350);
 });
 
 onUnmounted(() => {
-  if (clockInterval) clearInterval(clockInterval);
-  if (autoRefreshInterval) clearInterval(autoRefreshInterval);
+  if (prewarmTimer) clearTimeout(prewarmTimer);
+  if (deferredFetchTimer) clearTimeout(deferredFetchTimer);
 });
 
-const resetToDefault = () => {
-  selectedGroup.value = 'all';
-  selectedCourse.value = 'all';
-  selectedDay.value = getDefaultDay();
-  if (document.activeElement && document.activeElement.blur) {
-    document.activeElement.blur();
-  }
-};
-
 defineExpose({
-  resetToDefault
+  resetToDefault,
 });
 </script>
 
 <style scoped>
 /* ==========================================================================
    Блок: schedule (Розклад занять кіоску)
-   Стиль: чистий, професійний, без емодзі
    ========================================================================== */
 
 .schedule {
@@ -778,16 +660,9 @@ defineExpose({
   width: 100%;
   min-height: 100%;
   padding: 10px 15px 30px;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   color: #0f172a;
-  background-color: #ffffff;
-  border-radius: 24px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  background-color: transparent;
 }
-
-/* --------------------------------------------------------------------------
-   Шапка (Header)
-   -------------------------------------------------------------------------- */
 
 .schedule__header {
   display: flex;
@@ -825,43 +700,8 @@ defineExpose({
 .schedule__info-bar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 16px;
-}
-
-.schedule__clock {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  background: #f0fdf4;
-  border: 2px solid #bbf7d0;
-  padding: 8px 18px;
-  border-radius: 16px;
-  box-shadow: 0 4px 12px rgba(22, 101, 52, 0.05);
-}
-
-.schedule__clock-svg {
-  color: #166534;
-  flex-shrink: 0;
-}
-
-.schedule__clock-details {
-  display: flex;
-  flex-direction: column;
-}
-
-.schedule__time {
-  font-size: 1.4rem;
-  font-weight: 800;
-  color: #166534;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.1;
-}
-
-.schedule__date {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #475569;
-  text-transform: capitalize;
 }
 
 .schedule__info-btn {
@@ -873,7 +713,7 @@ defineExpose({
   font-size: 1.1rem;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.15s ease, background-color 0.2s ease;
   box-shadow: 0 4px 10px rgba(22, 163, 74, 0.2);
 }
 
@@ -886,35 +726,36 @@ defineExpose({
   box-shadow: 0 4px 10px rgba(2, 132, 199, 0.2);
 }
 
-.schedule__refresh-btn {
-  display: flex;
+.schedule__week-pill {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 20px;
+  padding: 10px 18px;
+  border-radius: 14px;
+  border: 2px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
   font-size: 1.05rem;
   font-weight: 700;
-  background-color: #166534;
-  color: #ffffff;
-  border: none;
-  border-radius: 14px;
-  cursor: pointer;
-  box-shadow: 0 4px 12px rgba(22, 101, 52, 0.2);
-  transition: background-color 0.2s, transform 0.1s;
+  user-select: none;
 }
 
-.schedule__refresh-btn:active {
-  transform: scale(0.96);
-  background-color: #14532d;
+.schedule__week-pill--denominator {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
 }
 
-.schedule__refresh-svg--spin {
-  animation: spin 1s linear infinite;
+.schedule__week-label {
+  font-weight: 600;
+  opacity: 0.85;
 }
 
-/* --------------------------------------------------------------------------
-   Панель інструментів (Toolbar)
-   -------------------------------------------------------------------------- */
+.schedule__week-value {
+  font-weight: 800;
+}
 
+/* Панель інструментів */
 .schedule__toolbar {
   display: flex;
   justify-content: space-between;
@@ -988,12 +829,11 @@ defineExpose({
   color: #475569;
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
-.schedule__chip:hover {
-  background: #f1f5f9;
-  border-color: #94a3b8;
+.schedule__chip:active {
+  transform: scale(0.96);
 }
 
 .schedule__chip--active {
@@ -1020,54 +860,17 @@ defineExpose({
   background: transparent;
   color: #475569;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.15s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.schedule__switch-btn:active {
+  transform: scale(0.96);
 }
 
 .schedule__switch-btn--active {
   background: #ffffff;
   color: #166534;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
-/* --------------------------------------------------------------------------
-   Статуси завантаження та помилок
-   -------------------------------------------------------------------------- */
-
-.schedule__status {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 60px 20px;
-  text-align: center;
-  gap: 16px;
-}
-
-.schedule__status--loading {
-  color: #166534;
-}
-
-.schedule__status--error {
-  color: #dc2626;
-}
-
-.schedule__status-text {
-  font-size: 1.3rem;
-  font-weight: 700;
-  margin: 0;
-}
-
-.schedule__spinner {
-  width: 54px;
-  height: 54px;
-  border: 5px solid #e2e8f0;
-  border-top-color: #166534;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-.schedule__error-svg {
-  color: #dc2626;
 }
 
 .schedule__retry-btn {
@@ -1081,19 +884,14 @@ defineExpose({
   cursor: pointer;
 }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-/* --------------------------------------------------------------------------
-   Вкладки днів тижня (Schedule Tabs)
-   -------------------------------------------------------------------------- */
-
+/* Вкладки днів тижня */
 .schedule-tabs {
   display: flex;
   align-items: stretch;
   gap: 10px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
   padding-bottom: 8px;
   margin-bottom: 20px;
 }
@@ -1111,13 +909,12 @@ defineExpose({
   border: 2px solid #e2e8f0;
   border-radius: 16px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
   user-select: none;
 }
 
-.schedule-tabs__tab:hover {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
+.schedule-tabs__tab:active {
+  transform: scale(0.97);
 }
 
 .schedule-tabs__tab--active {
@@ -1167,17 +964,15 @@ defineExpose({
   border-color: #e7e5e4;
 }
 
-/* ==========================================================================
-   ВАРІАНТ 1: ВСІ ГРУПИ ТА ЇХ РОЗКЛАД (За замовчуванням)
-   ========================================================================== */
-
+/* Варіант 1: Усі групи */
 .schedule-all-groups {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-.schedule-all-groups__banner {
+.schedule-all-groups__banner,
+.schedule-single-group__banner {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1189,13 +984,17 @@ defineExpose({
   padding: 14px 22px;
 }
 
-.schedule-all-groups__info {
+.schedule-all-groups__info,
+.schedule-single-group__target,
+.schedule-single-group__day-info {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
-.schedule-all-groups__label {
+.schedule-all-groups__label,
+.schedule-single-group__label {
   font-size: 1.15rem;
   font-weight: 700;
   color: #166534;
@@ -1213,7 +1012,6 @@ defineExpose({
   color: #475569;
 }
 
-/* Сітка карток груп */
 .groups-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
@@ -1225,16 +1023,9 @@ defineExpose({
   display: flex;
   flex-direction: column;
   background: #ffffff;
-  border: 2px solid #e2e8f0;
+  border: 2px solid #cbd5e1;
   border-radius: 20px;
-  overflow: hidden;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.04);
-  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
-}
-
-.group-schedule-card:hover {
-  border-color: #166534;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+  contain: layout style paint;
 }
 
 .group-schedule-card__header {
@@ -1244,6 +1035,7 @@ defineExpose({
   background: #166534;
   color: #ffffff;
   padding: 12px 18px;
+  border-radius: 17px 17px 0 0;
 }
 
 .group-schedule-card__title {
@@ -1265,8 +1057,9 @@ defineExpose({
   transition: background 0.15s;
 }
 
-.group-schedule-card__select-btn:hover {
+.group-schedule-card__select-btn:active {
   background: rgba(255, 255, 255, 0.35);
+  transform: scale(0.95);
 }
 
 .group-schedule-card__lessons {
@@ -1291,10 +1084,6 @@ defineExpose({
   background: #f0fdf4;
   border-color: #22c55e;
   box-shadow: 0 0 0 1px #22c55e;
-}
-
-.group-lesson-row--replacement {
-  border-left: 5px solid #f59e0b;
 }
 
 .group-lesson-row--empty {
@@ -1353,55 +1142,16 @@ defineExpose({
   color: #166534;
 }
 
-.group-lesson-row__replace-tag {
-  display: inline-block;
-  font-size: 0.7rem;
-  font-weight: 800;
-  color: #b45309;
-  background: #fef3c7;
-  padding: 1px 5px;
-  border-radius: 4px;
-  width: fit-content;
-}
-
 .group-lesson-row__empty {
   color: #cbd5e1;
   font-weight: 700;
 }
 
-/* ==========================================================================
-   ВАРІАНТ 2: РОЗКЛАД КОНКРЕТНОЇ ОБРАНОЇ ГРУПИ
-   ========================================================================== */
-
+/* Варіант 2: Одна група */
 .schedule-single-group {
   display: flex;
   flex-direction: column;
   gap: 20px;
-}
-
-.schedule-single-group__banner {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  border-radius: 16px;
-  padding: 14px 22px;
-}
-
-.schedule-single-group__target {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.schedule-single-group__label {
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: #166534;
 }
 
 .schedule-single-group__group-name {
@@ -1423,17 +1173,12 @@ defineExpose({
   border: 1px solid #86efac;
   border-radius: 10px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: transform 0.15s ease, background-color 0.15s ease;
 }
 
-.schedule-single-group__back-btn:hover {
+.schedule-single-group__back-btn:active {
   background: #e2e8f0;
-}
-
-.schedule-single-group__day-info {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  transform: scale(0.96);
 }
 
 .schedule-single-group__day-name {
@@ -1451,7 +1196,6 @@ defineExpose({
   border-radius: 12px;
 }
 
-/* Великі картки для одного дня */
 .schedule-cards-list {
   display: flex;
   flex-direction: column;
@@ -1466,22 +1210,13 @@ defineExpose({
   border-radius: 20px;
   padding: 18px 24px;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
-  transition: all 0.2s ease;
-}
-
-.lesson-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.06);
+  contain: layout style paint;
 }
 
 .lesson-card--active {
   background: #f0fdf4;
   border-color: #22c55e;
   box-shadow: 0 8px 25px rgba(34, 197, 94, 0.15);
-}
-
-.lesson-card--replacement {
-  border-left: 8px solid #f59e0b;
 }
 
 .lesson-card--empty {
@@ -1539,9 +1274,8 @@ defineExpose({
 }
 
 @keyframes pulse {
-  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
-  70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(34, 197, 94, 0); }
-  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+  0%, 100% { transform: scale(0.95); opacity: 0.75; }
+  50% { transform: scale(1.1); opacity: 1; }
 }
 
 .lesson-card__details {
@@ -1566,15 +1300,6 @@ defineExpose({
   color: #0f172a;
   margin: 0;
   line-height: 1.25;
-}
-
-.lesson-card__badge-replace {
-  font-size: 0.85rem;
-  font-weight: 800;
-  color: #b45309;
-  background: #fef3c7;
-  padding: 3px 10px;
-  border-radius: 8px;
 }
 
 .lesson-card__teacher-row {
@@ -1607,12 +1332,15 @@ defineExpose({
   font-weight: 600;
 }
 
-/* Тижнева сітка для 1 групи (5 колонок) */
+/* Тижнева сітка для 1 групи */
 .schedule-week-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(180px, 1fr));
   gap: 14px;
   width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
 }
 
 .week-column {
@@ -1622,6 +1350,7 @@ defineExpose({
   border: 1px solid #e2e8f0;
   border-radius: 18px;
   overflow: hidden;
+  contain: layout style paint;
 }
 
 .week-column--today {
@@ -1684,14 +1413,14 @@ defineExpose({
 .week-lesson--empty {
   background: #f8fafc;
   border-style: dashed;
-  justify-content: center;
-  align-items: center;
 }
 
 .week-lesson__top {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
+  width: 100%;
   font-size: 0.8rem;
   font-weight: 700;
   color: #64748b;
@@ -1712,148 +1441,12 @@ defineExpose({
   color: #166534;
 }
 
-.week-lesson__tag-replace {
-  display: inline-block;
-  font-size: 0.7rem;
-  font-weight: 800;
-  color: #b45309;
-  background: #fef3c7;
-  padding: 1px 4px;
-  border-radius: 4px;
-}
-
 .week-lesson__empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: #cbd5e1;
   font-weight: 700;
 }
-
-/* ==========================================================================
-   ВАРІАНТ 3: ЗВЕДЕНА ТАБЛИЦЯ
-   ========================================================================== */
-
-.schedule-table-view {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.schedule-table-wrap {
-  width: 100%;
-  overflow-x: auto;
-  max-height: 65vh;
-  border: 2px solid #cbd5e1;
-  border-radius: 16px;
-  background: #ffffff;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
-}
-
-.schedule-table {
-  width: 100%;
-  border-collapse: collapse;
-  table-layout: auto;
-}
-
-.schedule-table__th,
-.schedule-table__day-cell,
-.schedule-table__num-cell,
-.schedule-table__time-cell,
-.schedule-table__lesson-cell {
-  border: 1px solid #e2e8f0;
-  padding: 8px 10px;
-  text-align: center;
-  vertical-align: middle;
-}
-
-.schedule-table__th {
-  background-color: #166534;
-  color: #ffffff;
-  font-weight: 800;
-  font-size: 0.95rem;
-  position: sticky;
-  top: 0;
-  z-index: 3;
-}
-
-.schedule-table__th--group {
-  min-width: 160px;
-}
-
-.schedule-table__th--selected {
-  background-color: #064e3b;
-  border-left: 2px solid #86efac;
-  border-right: 2px solid #86efac;
-}
-
-.schedule-table__day-cell {
-  width: 45px;
-  font-weight: 900;
-  background-color: #f8fafc;
-  color: #166534;
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
-  font-size: 1rem;
-}
-
-.schedule-table__num-cell {
-  width: 35px;
-  font-weight: 800;
-  background-color: #f1f5f9;
-  font-size: 1rem;
-}
-
-.schedule-table__time-cell {
-  width: 110px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #475569;
-  background-color: #f8fafc;
-  white-space: nowrap;
-}
-
-.schedule-table__row--today .schedule-table__day-cell {
-  background-color: #dcfce7;
-  color: #15803d;
-}
-
-.schedule-table__row--active {
-  background-color: #fef08a !important;
-}
-
-.schedule-table__lesson-cell--selected {
-  background-color: #f0fdf4;
-  border-left: 2px solid #86efac;
-  border-right: 2px solid #86efac;
-}
-
-.schedule-table__lesson-content {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  text-align: left;
-  line-height: 1.25;
-}
-
-.schedule-table__subject {
-  font-weight: 800;
-  font-size: 0.95rem;
-  color: #0f172a;
-}
-
-.schedule-table__teacher {
-  font-size: 0.85rem;
-  color: #166534;
-  font-weight: 600;
-}
-
-.schedule-table__replacement {
-  display: inline-block;
-  font-size: 0.75rem;
-  color: #b45309;
-  font-weight: 800;
-  background: #fef3c7;
-  padding: 2px 6px;
-  border-radius: 4px;
-  width: fit-content;
-}
 </style>
-

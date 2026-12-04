@@ -1,8 +1,8 @@
 <template>
   <section class="contacts">
-    <header class="contacts__header">
-      <h2 class="contacts__title">Контактна інформація</h2>
-      <p class="contacts__subtitle">
+    <header class="kiosk-section-header">
+      <h2 class="kiosk-section-title">Контактна інформація</h2>
+      <p class="kiosk-section-subtitle">
         Відскануйте QR-код для швидкого збереження або переходу
       </p>
     </header>
@@ -11,9 +11,9 @@
       <div
         v-for="item in contactItems"
         :key="item.type"
-        :class="['contact-card', `contact-card--${item.type}`]"
+        :class="['kiosk-info-card', `kiosk-info-card--${item.accent}`, 'contact-card']"
       >
-        <div class="contact-card__icon">
+        <div class="kiosk-info-card__icon">
           <!-- Email SVG -->
           <svg v-if="item.type === 'email'" viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="#00a53f" stroke-width="2">
             <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
@@ -30,15 +30,20 @@
             <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
           </svg>
         </div>
+
         <div class="contact-card__content">
-          <span class="contact-card__label">{{ item.label }}</span>
-          <div class="contact-card__value">{{ item.value }}</div>
+          <span class="kiosk-info-card__label">{{ item.label }}</span>
+          <div class="kiosk-info-card__value">{{ item.value }}</div>
         </div>
+
         <div class="contact-card__qr-box">
           <img
             :src="item.qr"
             :alt="item.label"
             class="contact-card__qr-img"
+            width="130"
+            height="130"
+            decoding="async"
           />
           <span class="contact-card__qr-hint">{{ item.qrHint }}</span>
         </div>
@@ -47,29 +52,32 @@
   </section>
 </template>
 
-<script setup lang="ts">
+<script setup>
 const base = import.meta.env.BASE_URL;
 
 const contactItems = [
   {
     type: "email",
+    accent: "green",
     label: "Електронна пошта",
     value: "oc_snau@ukr.net",
-    qr: `${base}img/qr/email.jpg`,
+    qr: `${base}img/qr/email.png`,
     qrHint: "Сканувати Email",
   },
   {
     type: "phone",
+    accent: "blue",
     label: "Приймальна комісія / Телефон",
     value: "+38 (05446) 2-20-66",
-    qr: `${base}img/qr/telephone.jpg`,
+    qr: `${base}img/qr/telephone.png`,
     qrHint: "Сканувати номер",
   },
   {
     type: "site",
+    accent: "amber",
     label: "Офіційний сайт",
     value: "ocsnau.net",
-    qr: `${base}img/qr/ocsnau.jpg`,
+    qr: `${base}img/qr/ocsnau.png`,
     qrHint: "Перейти на сайт",
   },
 ];
@@ -89,28 +97,7 @@ const contactItems = [
   justify-content: center;
   align-items: center;
   padding: 20px;
-  font-family: system-ui, -apple-system, sans-serif;
   background-color: #ffffff;
-}
-
-.contacts__header {
-  text-align: center;
-  margin-bottom: 40px;
-}
-
-.contacts__title {
-  font-size: 2.8rem;
-  font-weight: 800;
-  color: #166534;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin: 0 0 10px 0;
-}
-
-.contacts__subtitle {
-  font-size: 1.3rem;
-  color: #64748b;
-  margin: 0;
 }
 
 .contacts__grid {
@@ -124,78 +111,9 @@ const contactItems = [
   margin: 0 auto;
 }
 
-/* ==========================================================================
-   Блок: contact-card (Картка контакту)
-   ========================================================================== */
-
-.contact-card {
-  width: 360px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 24px;
-  padding: 30px 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.04);
-  position: relative;
-  overflow: hidden;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
-}
-
-.contact-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 6px;
-}
-
-.contact-card--email::before { background: #00a53f; }
-.contact-card--phone::before { background: #3b82f6; }
-.contact-card--site::before { background: #f59e0b; }
-
-.contact-card:hover {
-  transform: translateY(-8px);
-  background: #ffffff;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
-}
-
-.contact-card__icon {
-  font-size: 2.8rem;
-  margin-bottom: 12px;
-  background: #ffffff;
-  width: 65px;
-  height: 65px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
-}
-
 .contact-card__content {
   margin-bottom: 20px;
   flex-grow: 1;
-}
-
-.contact-card__label {
-  display: block;
-  font-size: 1rem;
-  font-weight: 700;
-  color: #64748b;
-  text-transform: uppercase;
-  margin-bottom: 6px;
-}
-
-.contact-card__value {
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: #1e293b;
-  word-break: break-all;
-  line-height: 1.25;
 }
 
 .contact-card__qr-box {
@@ -219,7 +137,7 @@ const contactItems = [
 .contact-card__qr-hint {
   font-size: 0.8rem;
   font-weight: 700;
-  color: #94a3b8;
+  color: #64748b;
   text-transform: uppercase;
 }
 </style>

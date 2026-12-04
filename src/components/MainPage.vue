@@ -1,58 +1,79 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, watch, onMounted, onUnmounted } from 'vue';
+import { applyImageFallback, DAYS_IN_WEEK, formatShortDate } from '../utils/format';
+
+const props = defineProps({
+  active: {
+    type: Boolean,
+    default: true,
+  },
+});
 
 const emit = defineEmits(['open-schedule']);
+
+const base = import.meta.env.BASE_URL;
+const logoUrl = `${base}img/logo.png`;
 
 const currentDate = ref('');
 const currentTimeStr = ref('');
 
 const updateTime = () => {
   const now = new Date();
-  
-  const months = [
-    'січня', 'лютого', 'березня', 'квітня', 'травня', 'червня',
-    'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'
-  ];
-  
-  const days = [
-    'неділя', 'понеділок', 'вівторок', 'середа',
-    'четвер', 'п\'ятниця', 'субота'
-  ];
+  const dayOfWeek = (DAYS_IN_WEEK[now.getDay()] || '').toLowerCase();
 
-  const day = now.getDate();
-  const month = months[now.getMonth()];
-  const dayOfWeek = days[now.getDay()];
-  
   const hours = now.getHours().toString().padStart(2, '0');
   const minutes = now.getMinutes().toString().padStart(2, '0');
   const seconds = now.getSeconds().toString().padStart(2, '0');
 
-  currentDate.value = `${day} ${month}`;
+  currentDate.value = formatShortDate(now);
   currentTimeStr.value = `${dayOfWeek} ${hours}:${minutes}:${seconds}`;
 };
 
 let timer;
-onMounted(() => {
+const startClock = () => {
   updateTime();
-  timer = setInterval(updateTime, 1000);
+  if (!timer) {
+    timer = setInterval(updateTime, 1000);
+  }
+};
+
+const stopClock = () => {
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+  }
+};
+
+watch(
+  () => props.active,
+  (isActive) => {
+    if (isActive) startClock();
+    else stopClock();
+  }
+);
+
+onMounted(() => {
+  if (props.active) startClock();
 });
 
 onUnmounted(() => {
-  clearInterval(timer);
+  stopClock();
 });
 
 const handleLogoError = (e) => {
-  e.target.src = `${import.meta.env.BASE_URL}img/college.png`;
+  applyImageFallback(e, `${base}img/college.png`);
 };
 </script>
 
 <template>
-  <div class="main-page">
+  <div class="main-page" :class="{ 'main-page--paused': !active }">
     <div class="main-page__top">
       <img
-        src="https://ocsnau.net/wp-content/themes/ocsnau_v3/assets/images/logo_ukr_color.png?v=2"
+        :src="logoUrl"
         alt="Емблема коледжу"
         class="main-page__logo"
+        fetchpriority="high"
+        decoding="sync"
         @error="handleLogoError"
       />
     </div>
@@ -65,10 +86,9 @@ const handleLogoError = (e) => {
     </div>
     
     <div class="main-page__bottom">
-      <button class="main-page__help-btn" @click="emit('open-schedule')">
+      <button type="button" class="main-page__help-btn" @click="emit('open-schedule')">
         <span class="main-page__help-icon">
           <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M15.0233 6C15.9392 6 16.7412 6.55169 17.0984 7.39129C17.4557 8.2309 17.2796 9.18349 16.6322 9.85196L11.5833 15.0645L7.36783 10.849L8.78205 9.43482L11.5833 12.2361L15.2179 8.43482L15.0233 6Z" display="none"/>
             <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"/>
             <path d="M12 16.5V17M12 7V13"/>
           </svg>
@@ -88,7 +108,6 @@ const handleLogoError = (e) => {
   height: 100%;
   width: 100%;
   padding: 40px 20px;
-  box-sizing: border-box;
 }
 
 .main-page__top {
@@ -103,7 +122,6 @@ const handleLogoError = (e) => {
   height: 160px;
   max-width: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.1));
 }
 
 .main-page__middle {
@@ -158,7 +176,7 @@ const handleLogoError = (e) => {
   font-weight: 700;
   cursor: pointer;
   box-shadow: 0 20px 40px rgba(5, 150, 105, 0.3);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s ease;
   text-transform: uppercase;
   letter-spacing: 1px;
 }
@@ -173,6 +191,10 @@ const handleLogoError = (e) => {
   align-items: center;
   justify-content: center;
   animation: pulse 2s infinite;
+}
+
+.main-page--paused .main-page__help-icon {
+  animation: none;
 }
 
 @keyframes pulse {
