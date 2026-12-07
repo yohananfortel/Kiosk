@@ -13,11 +13,7 @@
     </div>
 
     <div v-else-if="error && specialties.length === 0" class="kiosk-state kiosk-state--error">
-      <svg viewBox="0 0 24 24" width="42" height="42" fill="none" stroke="#dc2626" stroke-width="2">
-        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-        <line x1="12" y1="9" x2="12" y2="13" />
-        <line x1="12" y1="17" x2="12.01" y2="17" />
-      </svg>
+      <KioskIcon name="alert" :size="42" color="#dc2626" />
       <p>{{ error }}</p>
       <button type="button" class="kiosk-retry-btn" @click="fetchSpecialties(true)">Спробувати знову</button>
     </div>
@@ -40,10 +36,7 @@
             @error="markThumbnailBroken(item.id)"
           />
           <div v-else class="specialty-card__placeholder" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="#166534" stroke-width="2">
-              <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-              <path d="M6 12v5c3 3 9 3 12 0v-5" />
-            </svg>
+            <KioskIcon name="graduationCap" :size="52" color="#166534" />
           </div>
         </div>
 
@@ -51,10 +44,7 @@
           <div class="specialty-card__badges">
             <span v-if="item.code" class="specialty-card__code-pill">{{ item.code }}</span>
             <span class="specialty-card__duration-pill">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2">
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
-              </svg>
+              <KioskIcon name="clock" :size="14" :stroke-width="2.2" />
               {{ item.duration }}
             </span>
           </div>
@@ -98,10 +88,7 @@
                 <div class="specialty-modal__meta-grid">
                   <div class="specialty-modal__meta">
                     <span class="specialty-modal__meta-icon">
-                      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#166534" stroke-width="2">
-                        <circle cx="12" cy="12" r="10" />
-                        <polyline points="12 6 12 12 16 14" />
-                      </svg>
+                      <KioskIcon name="clock" :size="24" color="#166534" />
                     </span>
                     <div class="specialty-modal__meta-info">
                       <span class="specialty-modal__meta-label">Термін навчання</span>
@@ -111,10 +98,7 @@
 
                   <div v-if="selectedSpecialty.branch" class="specialty-modal__meta">
                     <span class="specialty-modal__meta-icon">
-                      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#166534" stroke-width="2">
-                        <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-                        <path d="M6 12v5c3 3 9 3 12 0v-5" />
-                      </svg>
+                      <KioskIcon name="graduationCap" :size="24" color="#166534" />
                     </span>
                     <div class="specialty-modal__meta-info">
                       <span class="specialty-modal__meta-label">Галузь знань</span>
@@ -201,6 +185,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from "vue";
+import KioskIcon from "./KioskIcon.vue";
 import { fetchWithCache, getCachedData, getApiUrl } from "../utils/cache";
 import { useDelayedModal } from "../composables/useDelayedModal";
 

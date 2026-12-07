@@ -10,11 +10,11 @@
         @click="openModal(item)"
       >
         <div class="kiosk-tile__media">
-          <img
-            :src="item.image"
-            :alt="item.title"
-            class="kiosk-tile__image"
-            decoding="async"
+          <KioskIcon
+            v-if="item.icon"
+            :name="item.icon"
+            :size="100"
+            class="kiosk-tile__icon"
           />
         </div>
         <h3 class="kiosk-tile__title">{{ item.title }}</h3>
@@ -47,11 +47,11 @@
 import { ref, computed, defineAsyncComponent } from "vue";
 import AbiturientMap from "./AbiturientMap.vue";
 import AdmissionDates from "./AdmissionDates.vue";
+import KioskIcon from "./KioskIcon.vue";
 import { useDelayedModal } from "../composables/useDelayedModal";
 
 const Speciality = defineAsyncComponent(() => import("./Speciality.vue"));
 
-const base = import.meta.env.BASE_URL;
 const { isOpen: isModalOpen, activeItem: activeComponent, open: openComponent, close: closeModalContainer } = useDelayedModal();
 const activeComponentRef = ref(null);
 const isReadingModalOpen = computed(() => Boolean(activeComponentRef.value?.isReadingModalOpen));
@@ -62,21 +62,21 @@ const menuItemsAbit = [
     title: "Карта вступника",
     color: "#00a53f",
     component: AbiturientMap,
-    image: `${base}img/route.png`,
+    icon: "route",
   },
   {
     id: 2,
     title: "Наші Спеціальності",
     color: "#00a53f",
     component: Speciality,
-    image: `${base}img/specialty.png`,
+    icon: "specialty",
   },
   {
     id: 3,
     title: "Терміни кампанії",
     color: "#00a53f",
     component: AdmissionDates,
-    image: `${base}img/derjavnezamovlena.png`,
+    icon: "dates",
   },
 ];
 

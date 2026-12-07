@@ -40,10 +40,7 @@
       </div>
 
       <div v-else class="build-schema__empty-state">
-        <svg class="build-schema__touch-svg" viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10" stroke-dasharray="3 3" />
-          <path d="M12 8v8M8 12h8" />
-        </svg>
+        <KioskIcon name="roomTarget" :size="38" class="build-schema__touch-svg" />
         <p class="build-schema__empty-hint">
           Оберіть аудиторію на схемі справа або натисніть на потрібний номер зі списку нижче.
         </p>
@@ -151,6 +148,7 @@
 
 <script setup>
 import { ref, computed } from "vue";
+import KioskIcon from "./KioskIcon.vue";
 
 const base = import.meta.env.BASE_URL;
 const buildingMapUrl = `${base}img/building-map.png`;

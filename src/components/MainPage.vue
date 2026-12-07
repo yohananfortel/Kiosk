@@ -1,5 +1,6 @@
 <script setup>
 import { ref, watch, onMounted, onUnmounted } from 'vue';
+import KioskIcon from './KioskIcon.vue';
 import { applyImageFallback, DAYS_IN_WEEK, formatShortDate } from '../utils/format';
 
 const props = defineProps({
@@ -88,10 +89,7 @@ const handleLogoError = (e) => {
     <div class="main-page__bottom">
       <button type="button" class="main-page__help-btn" @click="emit('open-schedule')">
         <span class="main-page__help-icon">
-          <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z"/>
-            <path d="M12 16.5V17M12 7V13"/>
-          </svg>
+          <KioskIcon name="help" :size="32" />
         </span>
         Торкніться щоб отримати допомогу
       </button>

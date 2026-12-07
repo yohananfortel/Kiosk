@@ -10,11 +10,11 @@
         @click="handleItemClick(item)"
       >
         <div class="kiosk-tile__media">
-          <img
-            :src="item.image"
-            :alt="item.title"
-            class="kiosk-tile__image"
-            decoding="async"
+          <KioskIcon
+            v-if="item.icon"
+            :name="item.icon"
+            :size="100"
+            class="kiosk-tile__icon"
           />
         </div>
         <h3 class="kiosk-tile__title">{{ item.title }}</h3>
@@ -47,13 +47,13 @@
 
 <script setup>
 import { ref, defineAsyncComponent } from "vue";
+import KioskIcon from "./KioskIcon.vue";
 import { useDelayedModal } from "../composables/useDelayedModal";
 
 const emit = defineEmits(["open-schedule"]);
 
 const BuildSchema = defineAsyncComponent(() => import("./BuildSchema.vue"));
 
-const base = import.meta.env.BASE_URL;
 const { isOpen: isModalOpen, activeItem: activeComponent, open: openComponent, close: closeModalContainer } = useDelayedModal();
 const activeComponentRef = ref(null);
 
@@ -63,14 +63,14 @@ const menuItemsStudent = [
     title: "Карта аудиторій",
     color: "#00a53f",
     component: BuildSchema,
-    image: `${base}img/route.png`,
+    icon: "route",
   },
   {
     id: 2,
     title: "Розклад занять",
     color: "#00a53f",
     action: "open-schedule",
-    image: `${base}img/rozkladzanyat.png`,
+    icon: "schedule",
   },
 ];
 

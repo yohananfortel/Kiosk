@@ -222,11 +222,11 @@
   height: 110px;
 }
 
-.kiosk-tile__image {
-  max-width: 100px;
-  max-height: 100px;
-  object-fit: contain;
-  filter: brightness(0) invert(1);
+.kiosk-tile__icon {
+  width: 100px;
+  height: 100px;
+  color: #ffffff;
+  flex-shrink: 0;
 }
 
 .kiosk-tile__title {

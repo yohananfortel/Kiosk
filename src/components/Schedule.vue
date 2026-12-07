@@ -115,11 +115,7 @@
 
     <!-- Стан: Помилка -->
     <div v-else-if="error && scheduleData.length === 0" class="kiosk-state kiosk-state--error">
-      <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-        <line x1="12" y1="9" x2="12" y2="13" />
-        <line x1="12" y1="17" x2="12.01" y2="17" />
-      </svg>
+      <KioskIcon name="alert" :size="40" />
       <p>{{ error }}</p>
       <button type="button" class="schedule__retry-btn" @click="fetchData(true)">Спробувати знову</button>
     </div>
@@ -344,6 +340,7 @@
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue';
 import LiveClock from './LiveClock.vue';
 import ScheduleTableView from './ScheduleTableView.vue';
+import KioskIcon from './KioskIcon.vue';
 import { DAYS_IN_WEEK, WORK_DAYS } from '../utils/format';
 import { getCachedData, setCachedData, getApiUrl, fetchWithTimeout } from '../utils/cache';
 import {

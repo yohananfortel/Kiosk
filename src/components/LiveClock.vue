@@ -1,9 +1,6 @@
 <template>
   <div class="schedule__clock">
-    <svg class="schedule__clock-svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-      <circle cx="12" cy="12" r="10" />
-      <polyline points="12 6 12 12 16 14" />
-    </svg>
+    <KioskIcon name="clock" :size="22" class="schedule__clock-svg" />
     <div class="schedule__clock-details">
       <span class="schedule__time">{{ timeDisplay }}</span>
       <span class="schedule__date">{{ dateDisplay }}</span>
@@ -13,6 +10,7 @@
 
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
+import KioskIcon from './KioskIcon.vue';
 import { formatLongDate } from '../utils/format';
 
 const emit = defineEmits(['minute-change']);
